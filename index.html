@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학교용 타이머</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #2d3748;
+        }
+        
+        .timer-container {
+            text-align: center;
+            padding: 3rem;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+        
+        .timer-container:hover {
+            transform: translateY(-5px);
+        }
+        
+        h1 {
+            color: #4a5568;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+        
+        .time-display {
+            font-size: 7rem;
+            font-weight: 600;
+            margin: 1.5rem 0;
+            color: #2d3748;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s ease;
+        }
+        
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .time-display.warning {
+            color: #e53e3e;
+            animation: blink 1s infinite;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        button {
+            padding: 0.8rem 1.5rem;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        #startBtn {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+        }
+        
+        #pauseBtn {
+            background: linear-gradient(45deg, #ed8936, #dd6b20);
+        }
+        
+        #resetBtn {
+            background: linear-gradient(45deg, #667eea, #5a67d8);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: linear-gradient(45deg, #cbd5e0, #a0aec0);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .input-container {
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+        
+        input {
+            width: 70px;
+            padding: 0.8rem;
+            font-size: 1.2rem;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            transition: all 0.3s ease;
+            color: #2d3748;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
+        }
+        
+        input:disabled {
+            background: #f7fafc;
+            cursor: not-allowed;
+        }
+        
+        label {
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4a5568;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <h1>학교용 타이머</h1>
+        <div class="input-container">
+            <label>
+                <input type="number" id="minutes" min="0" max="99" value="0"> 분
+            </label>
+            <label>
+                <input type="number" id="seconds" min="0" max="59" value="0"> 초
+            </label>
+        </div>
+        <div class="time-display" id="display">00:00</div>
+        <div class="controls">
+            <button id="startBtn">시작</button>
+            <button id="pauseBtn" disabled>일시정지</button>
+            <button id="resetBtn">리셋</button>
+        </div>
+    </div>
+
+    <script>
+        let timeLeft = 0;
+        let timerId = null;
+        const display = document.getElementById('display');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const minutesInput = document.getElementById('minutes');
+        const secondsInput = document.getElementById('seconds');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            display.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (!timerId) {
+                if (timeLeft === 0) {
+                    const minutes = parseInt(minutesInput.value) || 0;
+                    const seconds = parseInt(secondsInput.value) || 0;
+                    timeLeft = minutes * 60 + seconds;
+                }
+                if (timeLeft > 0) {
+                    startBtn.disabled = true;
+                    pauseBtn.disabled = false;
+                    minutesInput.disabled = true;
+                    secondsInput.disabled = true;
+                    timerId = setInterval(() => {
+                        timeLeft--;
+                        updateDisplay();
+                        // 10초 이하일 때 경고 스타일 적용
+                        if (timeLeft <= 10) {
+                            display.classList.add('warning');
+                        } else {
+                            display.classList.remove('warning');
+                        }
+                        if (timeLeft === 0) {
+                            clearInterval(timerId);
+                            timerId = null;
+                            display.classList.remove('warning');
+                            alert('시간이 종료되었습니다!');
+                            resetTimer();
+                        }
+                    }, 1000);
+                }
+            }
+        }
+
+        function pauseTimer() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            timerId = null;
+            timeLeft = 0;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            minutesInput.disabled = false;
+            secondsInput.disabled = false;
+            minutesInput.value = 0;
+            secondsInput.value = 0;
+            updateDisplay();
+        }
+
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // 입력값 유효성 검사
+        minutesInput.addEventListener('input', () => {
+            if (minutesInput.value > 99) minutesInput.value = 99;
+            if (minutesInput.value < 0) minutesInput.value = 0;
+        });
+
+        secondsInput.addEventListener('input', () => {
+            if (secondsInput.value > 59) secondsInput.value = 59;
+            if (secondsInput.value < 0) secondsInput.value = 0;
+        });
+    </script>
+</body>
+</html>
